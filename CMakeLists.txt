@@ -11,6 +11,20 @@ cmake_policy(SET CMP0028 NEW)
 # Enable MACOSX_RPATH (@rpath) for built dynamic libraries.
 cmake_policy(SET CMP0042 NEW)
 project(libcamlite C CXX)
+if(CMAKE_BUILD_TYPE STREQUAL "Release")
+    # For Pi Zero 2W (AArch64)
+    # -march=armv8-a+crc: Enables the base architecture plus CRC instructions
+    # -mtune=cortex-a53: Optimizes code scheduling specifically for your CPU
+    add_compile_options(-march=armv8-a+crc -mtune=cortex-a53 -O3)
+    
+    # Optional: Link Time Optimization (LTO)
+    include(CheckIPOSupported)
+    check_ipo_supported(RESULT ipo_supported)
+    if(ipo_supported)
+        set(CMAKE_INTERPROCEDURAL_OPTIMIZATION ON)
+    endif()
+endif()
+
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 set(LCL_SOURCE_DIR "" CACHE PATH
 	"Directory that contains the libcamlite project"
@@ -63,3 +77,14 @@ list(APPEND vidTestSrc
   )
 add_executable(vid_test "${vidTestSrc}")
 target_link_libraries(vid_test camlite)
+
+# frigate_stream: av_packet_* lives in libavcodec even without software encoding
+pkg_check_modules(libavcodec REQUIRED libavcodec)
+list(APPEND frigateStreamSrc
+    ${LCL_SOURCE_DIR}/frigate_stream.cpp
+  )
+add_executable(frigate_stream "${frigateStreamSrc}")
+target_link_libraries(frigate_stream camlite)
+target_link_libraries(frigate_stream "${libavformat_LIBRARIES}")
+target_link_libraries(frigate_stream "${libavcodec_LIBRARIES}")
+target_link_libraries(frigate_stream "${libavutil_LIBRARIES}")

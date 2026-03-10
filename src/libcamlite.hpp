@@ -23,7 +23,7 @@ typedef std::function<void(uint8_t* mem, size_t size)> LowResCallback;
 struct LowResParams {
 	StreamParams stream;
 };
-
+using LowResRawCallback = std::function<void(uint8_t* mem, size_t size)>;
 typedef std::function<void(uint8_t* mem, size_t size, int64_t timestamp_us, bool keyframe)> H264Callback;
 struct H264Params {
 	StreamParams stream;
@@ -38,8 +38,12 @@ class LibCamLite {
 	LibCamLite();
 	void setupLowresStream(LowResParams lowresParams, LowResCallback);
 	void setupH264Stream(H264Params h264Params, H264Callback);
+        void setupLowresH264Stream(LowResParams lowresParams, H264Callback callback);
 	void start(bool detach);
 	void stop();
+        //void setTransform(bool hflip, bool vflip);
+        void setupLowresRawStream(LowResParams lowresParams, LowResRawCallback callback);
+        void setTransform(bool hflip, bool vflip);
   private:
 	class Impl;
 	std::shared_ptr<Impl> impl;
